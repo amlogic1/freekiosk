@@ -491,7 +491,15 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                         val adminComponent = ComponentName(reactApplicationContext, DeviceAdminReceiver::class.java)
                         if (dpm.isDeviceOwnerApp(reactApplicationContext.packageName)) {
                             dpm.setScreenCaptureDisabled(adminComponent, false)
-                        }
+                            dpm.setCameraDisabled(adminComponent, false)
+                            dpm.setStatusBarDisabled(adminComponent, false) 
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_BLUETOOTH)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_BLUETOOTH)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_SAFE_BOOT)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_DEBUGGING_FEATURES)
+
+                          }
+                    
                         activity.disableKioskRestrictions()
                         activity.stopLockTask()
                         activity.finish()
@@ -764,7 +772,14 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                             dpm.setLockTaskPackages(adminComponent, uniqueWhitelist.toTypedArray())
                             activity.startLockTask()
                             // #277: blocked unless the admin allowed hardware screenshots
-                            dpm.setScreenCaptureDisabled(adminComponent, !isHardwareScreenshotAllowed(reactApplicationContext))
+                        dpm.setScreenCaptureDisabled(adminComponent, !isHardwareScreenshotAllowed(reactApplicationContext))                        
+                        dpm.setCameraDisabled(adminComponent, true)
+                        dpm.setStatusBarDisabled(adminComponent, true)
+                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_BLUETOOTH)
+                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_BLUETOOTH)
+                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_SAFE_BOOT)
+                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_DEBUGGING_FEATURES)
+
                             android.util.Log.d("KioskModule", "Full lock task started (Device Owner) with whitelist: $uniqueWhitelist")
                             // Update DE boot flag so the next LOCKED_BOOT_COMPLETED also locks immediately
                             BootReceiver.updateDeBootFlag(reactApplicationContext, true)
@@ -820,6 +835,13 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                         val adminComponent = ComponentName(reactApplicationContext, DeviceAdminReceiver::class.java)
                         if (dpm.isDeviceOwnerApp(reactApplicationContext.packageName)) {
                             dpm.setScreenCaptureDisabled(adminComponent, false)
+                            dpm.setCameraDisabled(adminComponent, false)
+                            dpm.setStatusBarDisabled(adminComponent, false)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_BLUETOOTH)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_BLUETOOTH)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_SAFE_BOOT)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_DEBUGGING_FEATURES)
+
                         }
                         activity.stopLockTask()
                         android.util.Log.d("KioskModule", "Lock task stopped")
