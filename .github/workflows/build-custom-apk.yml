@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      GRADLE_OPTS: "-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx4096m"
+      GRADLE_OPTS: "-Xmx4096m -XX:MaxMetaspaceSize=1024m"
     steps:
       - uses: actions/checkout@v4
 
@@ -25,11 +25,15 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build Release APK
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkeypair -v -keystore android/app/release.keystore -alias freekiosk -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=FreeKiosk, OU=IT, O=Fleet, L=City, ST=State, C=US"
+
+      - name: Build Signed Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+          ./gradlew assembleRelease --no-daemon -Pandroid.useAndroidX=true -Pandroid.enableJetifier=true -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release.keystore -Pandroid.injected.signing.store.password=android123 -Pandroid.injected.signing.key.alias=freekiosk -Pandroid.injected.signing.key.password=android123
 
       - name: Upload Compiled APK
         uses: actions/upload-artifact@v4
