@@ -1,41 +1,58 @@
-name: Build Custom FreeKiosk APK
+name: Build FreeKiosk-Custom-PNC560
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      GRADLE_OPTS: "-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Install dependencies
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install npm dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Generate Release Keystore
+      - name: Generate self-signed release keystore
         run: |
-          keytool -genkeypair -v -keystore android/app/release.keystore -alias freekiosk -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=FreeKiosk, OU=IT, O=Fleet, L=City, ST=State, C=US"
+          keytool -genkeypair -v -storetype PKCS12 \
+            -keystore android/app/release.keystore \
+            -alias freekiosk \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=PNC560, OU=Ops, O=Hytera, L=NA, S=NA, C=US"
 
-      - name: Build Signed Release APK
+      - name: Force Gradle 4GB Heap & Build Signed Release APK
+        env:
+          ORG_GRADLE_PROJECT_org.gradle.jvmargs: "-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
         run: |
+          sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8/' android/gradle.properties || true
+          chmod +x android/gradlew
           cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon -Pandroid.useAndroidX=true -Pandroid.enableJetifier=true -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release.keystore -Pandroid.injected.signing.store.password=android123 -Pandroid.injected.signing.key.alias=freekiosk -Pandroid.injected.signing.key.password=android123
+          ./gradlew assembleRelease \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -Pandroid.useAndroidX=true \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android/app/release.keystore" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=freekiosk \
+            -Pandroid.injected.signing.key.password=android \
+            --no-daemon
 
-      - name: Upload Compiled APK
+      - name: Upload FreeKiosk-Custom-PNC560 APK
         uses: actions/upload-artifact@v4
         with:
           name: FreeKiosk-Custom-PNC560
