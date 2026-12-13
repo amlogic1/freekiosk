@@ -497,6 +497,8 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                             dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_BLUETOOTH)
                             dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_SAFE_BOOT)
                             dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_DEBUGGING_FEATURES)
+                            dpm.clearUserRestriction(adminComponent, android.os.UserManager.DISALLOW_FACTORY_RESET)
+
 
                           }
                     
@@ -778,7 +780,20 @@ class KioskModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaM
                         dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_BLUETOOTH)
                         dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_CONFIG_BLUETOOTH)
                         dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_SAFE_BOOT)
-                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_DEBUGGING_FEATURES)
+                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_DEBUGGING_FEATURES)  
+                        dpm.addUserRestriction(adminComponent, android.os.UserManager.DISALLOW_FACTORY_RESET)
+                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) { 
+                     try {
+                         val frpPolicy = android.app.admin.FactoryResetProtectionPolicy.Builder()
+                             .setFactoryResetProtectionAccounts(listOf("110235565775470119070"))
+                             .setFactoryResetProtectionEnabled(true)
+                             .build()
+                         dpm.setFactoryResetProtectionPolicy(adminComponent, frpPolicy)
+                     } catch (e: Exception) {
+                         android.util.Log.e("FreeKiosk", "FRP policy failed: ${e.message}")
+                     }
+                 }
+
 
                             android.util.Log.d("KioskModule", "Full lock task started (Device Owner) with whitelist: $uniqueWhitelist")
                             // Update DE boot flag so the next LOCKED_BOOT_COMPLETED also locks immediately
